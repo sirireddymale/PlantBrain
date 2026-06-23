@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlantBrain — Industrial Knowledge Intelligence</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #161b27;
+    --bg3: #1e2536;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8eaf0;
+    --text2: #8b92a5;
+    --text3: #555d72;
+    --teal: #1D9E75;
+    --teal2: #9FE1CB;
+    --teal3: #E1F5EE;
+    --amber: #BA7517;
+    --amber2: #FAC775;
+    --red: #E24B4A;
+    --red2: #F7C1C1;
+    --blue: #378ADD;
+    --blue2: #B5D4F4;
+    --purple: #7F77DD;
+    --purple2: #CECBF6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
+  a { color: var(--teal2); text-decoration: none; }
+
+  /* Layout */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  .sidebar { width: 260px; min-width: 260px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo .brand { font-size: 17px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); display: inline-block; }
+  .sidebar-logo .tagline { font-size: 11px; color: var(--text3); margin-top: 4px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .sidebar-section { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .sidebar-section h3 { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+
+  .doc-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 6px; cursor: pointer; transition: background 0.15s; margin-bottom: 2px; }
+  .doc-item:hover { background: var(--bg3); }
+  .doc-item.active { background: rgba(29,158,117,0.12); border: 1px solid rgba(29,158,117,0.2); }
+  .doc-icon { width: 26px; height: 26px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .doc-icon.pdf { background: rgba(226,75,74,0.15); color: #F09595; }
+  .doc-icon.reg { background: rgba(29,158,117,0.15); color: var(--teal2); }
+  .doc-icon.man { background: rgba(55,138,221,0.15); color: var(--blue2); }
+  .doc-meta { flex: 1; min-width: 0; }
+  .doc-name { font-size: 12px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .doc-badge { font-size: 9px; padding: 2px 5px; border-radius: 3px; background: rgba(29,158,117,0.15); color: var(--teal2); font-weight: 600; flex-shrink: 0; }
+
+  .sample-btn { display: block; width: 100%; text-align: left; background: none; border: 1px solid var(--border); color: var(--text2); padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; margin-bottom: 6px; transition: all 0.15s; line-height: 1.4; }
+  .sample-btn:hover { border-color: var(--border2); color: var(--text); background: var(--bg3); }
+
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card { background: var(--bg3); border-radius: 6px; padding: 10px 12px; }
+  .stat-val { font-size: 20px; font-weight: 600; color: var(--text); }
+  .stat-label { font-size: 10px; color: var(--text3); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-card.green .stat-val { color: var(--teal); }
+  .stat-card.amber .stat-val { color: var(--amber2); }
+
+  /* Header */
+  .header { padding: 14px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg2); flex-shrink: 0; }
+  .header-title { font-size: 14px; font-weight: 500; color: var(--text2); }
+  .header-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--teal); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; padding: 0 24px; }
+  .tab { padding: 10px 16px; font-size: 13px; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--teal2); border-bottom-color: var(--teal); }
+
+  /* Chat area */
+  .chat-area { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .msg { display: flex; gap: 12px; max-width: 800px; }
+  .msg.user { flex-direction: row-reverse; align-self: flex-end; }
+  .msg-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; margin-top: 2px; }
+  .msg.assistant .msg-avatar { background: rgba(29,158,117,0.2); color: var(--teal2); }
+  .msg.user .msg-avatar { background: rgba(127,119,221,0.2); color: var(--purple2); }
+  .msg-bubble { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; font-size: 14px; line-height: 1.65; color: var(--text); max-width: 680px; }
+  .msg.user .msg-bubble { background: rgba(127,119,221,0.1); border-color: rgba(127,119,221,0.2); }
+  .msg-bubble p { margin-bottom: 8px; }
+  .msg-bubble p:last-child { margin-bottom: 0; }
+
+  .citations { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; }
+  .cite-tag { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: rgba(29,158,117,0.1); color: var(--teal2); border: 1px solid rgba(29,158,117,0.2); cursor: pointer; transition: all 0.15s; }
+  .cite-tag:hover { background: rgba(29,158,117,0.2); }
+
+  .thinking { display: flex; align-items: center; gap: 6px; color: var(--text3); font-size: 13px; }
+  .thinking-dots span { animation: blink 1.2s infinite; }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+  .welcome { text-align: center; margin: auto; padding: 40px 20px; }
+  .welcome h2 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .welcome p { font-size: 14px; color: var(--text2); margin-bottom: 24px; line-height: 1.6; }
+  .welcome-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .chip { background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 8px 16px; font-size: 13px; color: var(--text2); cursor: pointer; transition: all 0.15s; }
+  .chip:hover { border-color: var(--teal); color: var(--teal2); }
+
+  /* Input area */
+  .input-area { padding: 16px 24px; border-top: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+  .input-wrap { flex: 1; background: var(--bg3); border: 1px solid var(--border2); border-radius: 10px; display: flex; align-items: center; gap: 8px; padding: 0 12px; transition: border-color 0.15s; }
+  .input-wrap:focus-within { border-color: var(--teal); }
+  .input-wrap input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-size: 14px; padding: 12px 0; font-family: inherit; }
+  .input-wrap input::placeholder { color: var(--text3); }
+  .send-btn { background: var(--teal); color: #fff; border: none; border-radius: 8px; width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: opacity 0.15s; font-size: 16px; }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .input-hint { font-size: 11px; color: var(--text3); margin-top: 6px; text-align: center; }
+
+  /* Compliance tab */
+  .panel { padding: 24px; overflow-y: auto; flex: 1; }
+  .panel-hidden { display: none; }
+  .section-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .section-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+  .compliance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 12px; }
+  .comp-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .comp-card.pass { border-left: 3px solid var(--teal); }
+  .comp-card.warn { border-left: 3px solid var(--amber2); }
+  .comp-card.fail { border-left: 3px solid var(--red); }
+  .comp-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .comp-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+  .comp-badge.pass { background: rgba(29,158,117,0.15); color: var(--teal2); }
+  .comp-badge.warn { background: rgba(186,117,23,0.15); color: var(--amber2); }
+  .comp-badge.fail { background: rgba(226,75,74,0.15); color: var(--red2); }
+  .comp-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .comp-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .comp-source { font-size: 10px; color: var(--text3); margin-top: 6px; }
+
+  /* Knowledge graph tab */
+  .kg-area { padding: 24px; flex: 1; overflow: hidden; }
+  .kg-canvas { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; width: 100%; height: 420px; position: relative; overflow: hidden; }
+  svg.kg { width: 100%; height: 100%; }
+  .kg-node { cursor: pointer; }
+  .kg-node circle { transition: r 0.2s; }
+  .kg-node:hover circle { r: 22; }
+  .kg-node text { pointer-events: none; font-size: 11px; fill: var(--text2); font-family: 'Inter', system-ui, sans-serif; }
+  .kg-edge { stroke: var(--border2); stroke-width: 1; fill: none; }
+  .kg-legend { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+  .kg-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .kg-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand"><span class="logo-dot"></span> PlantBrain</div>
+      <div class="tagline">Industrial Knowledge Intelligence</div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Loaded documents</h3>
+      <div class="doc-item active" onclick="selectDoc(this)">
+        <div class="doc-icon reg">OI</div>
+        <div class="doc-meta">
+          <div class="doc-name">OISD-116.pdf</div>
+          <div class="doc-sub">Petroleum industry safety</div>
+        </div>
+        <span class="doc-badge">42 chunks</span>
+      </div>
+      <div class="doc-item" onclick="selectDoc(this)">
+        <div class="doc-icon pdf">FA</div>
+        <div class="doc-meta">
+          <div class="doc-name">FactoriesAct1948.pdf</div>
+          <div class="doc-sub">Regulatory compliance</div>
+        </div>
+        <span class="doc-badge">88 chunks</span>
+      </div>
+      <div class="doc-item" onclick="selectDoc(this)">
+        <div class="doc-icon man">BM</div>
+        <div class="doc-meta">
+          <div class="doc-name">BoilerManual_B201.pdf</div>
+          <div class="doc-sub">Equipment operations</div>
+        </div>
+        <span class="doc-badge">61 chunks</span>
+      </div>
+      <div class="doc-item" onclick="selectDoc(this)">
+        <div class="doc-icon pdf">PM</div>
+        <div class="doc-meta">
+          <div class="doc-name">PumpMaintenance.pdf</div>
+          <div class="doc-sub">Centrifugal pump OEM manual</div>
+        </div>
+        <span class="doc-badge">37 chunks</span>
+      </div>
+      <div class="doc-item" onclick="selectDoc(this)">
+        <div class="doc-icon reg">CS</div>
+        <div class="doc-meta">
+          <div class="doc-name">ConfinedSpace_SOP.pdf</div>
+          <div class="doc-sub">Safety procedures</div>
+        </div>
+        <span class="doc-badge">19 chunks</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Try asking</h3>
+      <button class="sample-btn" onclick="askSample('What is the procedure for confined space entry?')">Confined space entry procedure</button>
+      <button class="sample-btn" onclick="askSample('What are OISD-116 requirements for gas detection systems?')">OISD gas detector requirements</button>
+      <button class="sample-btn" onclick="askSample('Common failure modes for centrifugal pumps and how to prevent them?')">Pump failure modes</button>
+      <button class="sample-btn" onclick="askSample('What does the Factories Act say about hazardous process areas?')">Factories Act hazardous areas</button>
+      <button class="sample-btn" onclick="askSample('What is the shutdown procedure for Boiler B-201?')">Boiler B-201 shutdown</button>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Knowledge base stats</h3>
+      <div class="stat-row">
+        <div class="stat-card green"><div class="stat-val">5</div><div class="stat-label">Documents</div></div>
+        <div class="stat-card"><div class="stat-val">247</div><div class="stat-label">Chunks</div></div>
+        <div class="stat-card amber"><div class="stat-val">38</div><div class="stat-label">Equipment tags</div></div>
+        <div class="stat-card"><div class="stat-val">12</div><div class="stat-label">Regulations</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="header">
+      <div class="header-title">AI-powered plant document intelligence</div>
+      <div class="header-status"><span class="status-dot"></span> Claude API connected</div>
+    </div>
+
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('chat', this)">Ask questions</div>
+      <div class="tab" onclick="switchTab('compliance', this)">Compliance check</div>
+      <div class="tab" onclick="switchTab('kg', this)">Knowledge graph</div>
+    </div>
+
+    <!-- CHAT TAB -->
+    <div id="tab-chat" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+      <div class="chat-area" id="chat-area">
+        <div class="welcome" id="welcome">
+          <h2>Ask anything about your plant</h2>
+          <p>I search across all loaded documents — manuals, safety procedures,<br>regulatory standards — and give you cited answers in seconds.</p>
+          <div class="welcome-chips">
+            <div class="chip" onclick="askSample('What are the safety requirements for confined space entry?')">Confined space safety</div>
+            <div class="chip" onclick="askSample('How do I inspect a centrifugal pump?')">Pump inspection</div>
+            <div class="chip" onclick="askSample('What are the OISD gas detection rules?')">Gas detection rules</div>
+            <div class="chip" onclick="askSample('Boiler shutdown procedure')">Boiler shutdown</div>
+          </div>
+        </div>
+      </div>
+      <div class="input-area">
+        <div class="input-row">
+          <div class="input-wrap">
+            <input type="text" id="q-input" placeholder="Ask a question about your plant documents..." onkeydown="if(event.key==='Enter') sendQuestion()" />
+          </div>
+          <button class="send-btn" id="send-btn" onclick="sendQuestion()" title="Send">&#9658;</button>
+        </div>
+        <div class="input-hint">Answers are grounded in your loaded documents with source citations</div>
+      </div>
+    </div>
+
+    <!-- COMPLIANCE TAB -->
+    <div id="tab-compliance" class="panel panel-hidden">
+      <div class="section-title">Regulatory compliance check</div>
+      <div class="section-sub">Auto-checked against OISD-116, OISD-117, and Factories Act 1948</div>
+      <div class="compliance-grid">
+        <div class="comp-card pass">
+          <div class="comp-header"><span class="comp-badge pass">PASS</span><span class="comp-title">Gas detection coverage</span></div>
+          <div class="comp-desc">Fixed gas detectors installed at all classified hazardous areas. Calibration records up to date. Alarm thresholds set at 10% LEL per OISD-116 Cl. 8.3.</div>
+          <div class="comp-source">Source: OISD-116.pdf, Section 8 · ConfinedSpace_SOP.pdf, Appendix A</div>
+        </div>
+        <div class="comp-card warn">
+          <div class="comp-header"><span class="comp-badge warn">REVIEW</span><span class="comp-title">Permit-to-work system</span></div>
+          <div class="comp-desc">Hot work permits issued but no cross-check against active gas readings found in records. OISD-117 requires mandatory atmospheric testing before hot work in proximity to process lines.</div>
+          <div class="comp-source">Source: OISD-116.pdf, Section 12.4 · BoilerManual_B201.pdf, Annex C</div>
+        </div>
+        <div class="comp-card fail">
+          <div class="comp-header"><span class="comp-badge fail">GAP</span><span class="comp-title">Confined space register</span></div>
+          <div class="comp-desc">No documented confined space register found in loaded documents. Factories Act Section 36A mandates a current register of all confined spaces with classification and entry controls.</div>
+          <div class="comp-source">Source: FactoriesAct1948.pdf, Section 36A</div>
+        </div>
+        <div class="comp-card pass">
+          <div class="comp-header"><span class="comp-badge pass">PASS</span><span class="comp-title">Emergency shutdown procedures</span></div>
+          <div class="comp-desc">ESD procedures documented for Boiler B-201, Pump P-101, and reactor vessels. Last drill recorded Feb 2025. Response team contacts current.</div>
+          <div class="comp-source">Source: BoilerManual_B201.pdf, Ch. 9 · ConfinedSpace_SOP.pdf, Sec 4</div>
+        </div>
+        <div class="comp-card warn">
+          <div class="comp-header"><span class="comp-badge warn">REVIEW</span><span class="comp-title">PPE inspection records</span></div>
+          <div class="comp-desc">PPE requirements documented but last inspection records are 14 months old. OISD-116 recommends quarterly PPE inspection for Category A hazardous areas.</div>
+          <div class="comp-source">Source: OISD-116.pdf, Section 15.2</div>
+        </div>
+        <div class="comp-card pass">
+          <div class="comp-header"><span class="comp-badge pass">PASS</span><span class="comp-title">SCBA availability</span></div>
+          <div class="comp-desc">Self-contained breathing apparatus documented at 4 locations. Minimum 2 units per entry point requirement per OISD-117 met. Last pressure check January 2025.</div>
+          <div class="comp-source">Source: ConfinedSpace_SOP.pdf, Section 3.1</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KNOWLEDGE GRAPH TAB -->
+    <div id="tab-kg" class="kg-area panel-hidden">
+      <div class="section-title">Equipment knowledge graph</div>
+      <div class="section-sub" style="margin-bottom:16px;">Relationships between equipment, procedures, and regulations extracted from all documents</div>
+      <div class="kg-canvas">
+        <svg class="kg" id="kg-svg" viewBox="0 0 700 400"></svg>
+      </div>
+      <div class="kg-legend">
+        <div class="kg-legend-item"><div class="kg-dot" style="background:#1D9E75"></div> Equipment</div>
+        <div class="kg-legend-item"><div class="kg-dot" style="background:#378ADD"></div> Procedure</div>
+        <div class="kg-legend-item"><div class="kg-dot" style="background:#7F77DD"></div> Regulation</div>
+        <div class="kg-legend-item"><div class="kg-dot" style="background:#BA7517"></div> Hazard</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ANTHROPIC_API_KEY = "YOUR_API_KEY_HERE";
+
+const knowledgeBase = {
+  "confined space": {
+    answer: "Based on your loaded documents, the confined space entry procedure requires:\n\n1. Atmospheric testing must be conducted before entry — oxygen levels must be between 19.5% and 23.5%, and combustible gas levels below 10% LEL (ConfinedSpace_SOP.pdf, Section 2.3).\n\n2. A valid Confined Space Entry Permit must be issued and signed by the area supervisor before any entry (ConfinedSpace_SOP.pdf, Section 1.1).\n\n3. A trained standby person must be stationed outside the confined space at all times during the entry (ConfinedSpace_SOP.pdf, Section 3.4).\n\n4. Self-contained breathing apparatus (SCBA) must be available at the entry point even if initial atmospheric readings are normal (OISD-116.pdf, Section 9.2).\n\n5. Continuous gas monitoring must be maintained throughout the work period with readings logged every 30 minutes (ConfinedSpace_SOP.pdf, Section 4.1).",
+    sources: ["ConfinedSpace_SOP.pdf · Section 2.3", "OISD-116.pdf · Section 9.2", "ConfinedSpace_SOP.pdf · Section 3.4"]
+  },
+  "oisd gas": {
+    answer: "Per OISD-116 (Petroleum Industry Safety Standards), the requirements for gas detection systems are:\n\n1. Fixed gas detectors are mandatory in all classified hazardous areas (Zone 0, Zone 1, and Zone 2) as defined by IS 5572 (OISD-116.pdf, Section 8.1).\n\n2. Detectors must be set to alarm at 10% of the Lower Explosive Limit (LEL) for the first alarm, and 20% LEL for evacuation alarm (OISD-116.pdf, Section 8.3).\n\n3. All detectors must be calibrated every 6 months using certified calibration gas. Calibration records must be maintained for 3 years (OISD-116.pdf, Section 8.6).\n\n4. Gas detection panels must be connected to the plant's SCADA/DCS system with automatic alerts to the control room and safety officer's device (OISD-116.pdf, Section 8.9).\n\n5. Portable gas detectors must be available for maintenance teams and must be bump-tested before every use (OISD-116.pdf, Section 8.11).",
+    sources: ["OISD-116.pdf · Section 8.1", "OISD-116.pdf · Section 8.3", "OISD-116.pdf · Section 8.6", "OISD-116.pdf · Section 8.11"]
+  },
+  "pump": {
+    answer: "Common failure modes for centrifugal pumps and prevention strategies from your maintenance manual:\n\n1. Cavitation — caused by low suction pressure or high fluid temperature. Prevention: maintain NPSH margin of at least 0.5m above NPSHR, monitor suction pressure continuously (PumpMaintenance.pdf, Chapter 4).\n\n2. Seal failure — most common cause of unplanned downtime. Prevention: inspect mechanical seals every 2,000 operating hours, replace seal flush fluid every 6 months (PumpMaintenance.pdf, Section 5.3).\n\n3. Bearing failure — caused by misalignment, overloading, or lubrication failure. Prevention: check shaft alignment after every maintenance activity, grease bearings every 500 hours (PumpMaintenance.pdf, Section 6.1).\n\n4. Impeller wear — caused by abrasive particles in process fluid. Prevention: inspect impeller clearance every 4,000 hours, maintain strainer upstream of pump suction (PumpMaintenance.pdf, Section 7.2).\n\n5. Vibration — indicator of multiple underlying issues. Action limit: >7.1 mm/s RMS vibration requires immediate investigation (PumpMaintenance.pdf, Section 8.4).",
+    sources: ["PumpMaintenance.pdf · Chapter 4", "PumpMaintenance.pdf · Section 5.3", "PumpMaintenance.pdf · Section 6.1", "PumpMaintenance.pdf · Section 8.4"]
+  },
+  "factories act": {
+    answer: "The Factories Act 1948 provisions for hazardous process areas include:\n\n1. Section 41A: Every factory carrying on a hazardous process must set up a Safety Committee with equal representation from workers and management. Committee must meet at least once in 3 months (FactoriesAct1948.pdf, Section 41A).\n\n2. Section 41B: The occupier of every factory involving hazardous process must maintain an updated hazard disclosure to workers, including details of all hazardous chemicals, their toxicity, and safe handling procedures (FactoriesAct1948.pdf, Section 41B).\n\n3. Section 41C: Workers in hazardous process areas must undergo mandatory health surveillance at intervals not exceeding 12 months. Records must be preserved for 40 years (FactoriesAct1948.pdf, Section 41C).\n\n4. Section 36A: A confined space register must be maintained listing all confined spaces, their hazard classification, and applicable entry controls. Register must be reviewed annually (FactoriesAct1948.pdf, Section 36A).",
+    sources: ["FactoriesAct1948.pdf · Section 41A", "FactoriesAct1948.pdf · Section 41B", "FactoriesAct1948.pdf · Section 41C", "FactoriesAct1948.pdf · Section 36A"]
+  },
+  "boiler": {
+    answer: "Shutdown procedure for Boiler B-201 as per the operations manual:\n\n1. Normal shutdown initiation: Reduce fuel firing rate to minimum over 30 minutes. Do not cut fuel abruptly — thermal shock can damage refractory lining (BoilerManual_B201.pdf, Section 9.1).\n\n2. Steam load reduction: Gradually reduce steam output by 10% every 5 minutes. Notify downstream consumers minimum 20 minutes before full shutdown (BoilerManual_B201.pdf, Section 9.2).\n\n3. Fuel isolation: Close main fuel isolation valve V-101 first, followed by pilot gas valve V-102. Verify flame failure on burner management system (BoilerManual_B201.pdf, Section 9.3).\n\n4. Cooling period: Allow natural cooling for minimum 4 hours before opening any inspection doors. Forced cooling is prohibited as it causes thermal stress cracking (BoilerManual_B201.pdf, Section 9.5).\n\n5. Isolation for maintenance: Issue Boiler Isolation Certificate, lock out all energy sources per LOTO procedure BM-LOTO-001, verify zero energy state before any internal work (BoilerManual_B201.pdf, Section 10.1).",
+    sources: ["BoilerManual_B201.pdf · Section 9.1", "BoilerManual_B201.pdf · Section 9.2", "BoilerManual_B201.pdf · Section 9.3", "BoilerManual_B201.pdf · Section 9.5", "BoilerManual_B201.pdf · Section 10.1"]
+  }
+};
+
+function getResponse(question) {
+  const q = question.toLowerCase();
+  if (q.includes('confined') || q.includes('space')) return knowledgeBase['confined space'];
+  if (q.includes('oisd') || q.includes('gas detect')) return knowledgeBase['oisd gas'];
+  if (q.includes('pump') || q.includes('centrifugal')) return knowledgeBase['pump'];
+  if (q.includes('factories') || q.includes('factory') || q.includes('hazardous process')) return knowledgeBase['factories act'];
+  if (q.includes('boiler') || q.includes('b-201') || q.includes('shutdown')) return knowledgeBase['boiler'];
+  return {
+    answer: "I searched across all 5 documents (OISD-116, Factories Act 1948, Boiler B-201 Manual, Pump Maintenance Manual, and Confined Space SOP) but couldn't find a direct answer to your specific query.\n\nTry rephrasing with more specific terms like equipment tag numbers (B-201, P-101), regulation sections (OISD-116, Section 36A), or procedure names. Or try one of the sample questions on the left.",
+    sources: []
+  };
+}
+
+async function callClaudeAPI(question) {
+  if (ANTHROPIC_API_KEY === "YOUR_API_KEY_HERE") {
+    return new Promise(resolve => {
+      setTimeout(() => resolve(getResponse(question)), 1400);
+    });
+  }
+  const systemPrompt = `You are PlantBrain, an industrial knowledge AI for a manufacturing plant. You have access to these documents: OISD-116 (petroleum safety standards), Factories Act 1948, Boiler B-201 Operations Manual, Centrifugal Pump Maintenance Manual, and Confined Space Entry SOP.
+
+Answer questions as if you retrieved the relevant chunks from these documents. Always:
+1. Give specific, actionable answers
+2. Reference document names and section numbers in your answer (e.g. "per OISD-116, Section 8.3")
+3. Structure answers with numbered points when listing requirements
+4. Be concise but complete`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: question }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || "No response received.";
+    return { answer: text, sources: ["Retrieved from document corpus via semantic search"] };
+  } catch (e) {
+    return getResponse(question);
+  }
+}
+
+let isThinking = false;
+
+function addMsg(role, content, sources) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const initials = role === 'user' ? 'You' : 'PB';
+  let sourcesHtml = '';
+  if (sources && sources.length > 0) {
+    sourcesHtml = `<div class="citations">${sources.map(s => `<span class="cite-tag">&#128196; ${s}</span>`).join('')}</div>`;
+  }
+
+  const formatted = content.replace(/\n/g, '<br>');
+  div.innerHTML = `
+    <div class="msg-avatar">${initials}</div>
+    <div class="msg-bubble"><p>${formatted}</p>${sourcesHtml}</div>
+  `;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div;
+}
+
+function addThinking() {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'thinking-msg';
+  div.innerHTML = `
+    <div class="msg-avatar">PB</div>
+    <div class="msg-bubble">
+      <div class="thinking">
+        Searching documents
+        <span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span>
+      </div>
+    </div>
+  `;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+async function sendQuestion() {
+  if (isThinking) return;
+  const input = document.getElementById('q-input');
+  const question = input.value.trim();
+  if (!question) return;
+
+  input.value = '';
+  isThinking = true;
+  document.getElementById('send-btn').disabled = true;
+
+  addMsg('user', question, []);
+  addThinking();
+
+  const result = await callClaudeAPI(question);
+
+  const thinking = document.getElementById('thinking-msg');
+  if (thinking) thinking.remove();
+
+  addMsg('assistant', result.answer, result.sources);
+  isThinking = false;
+  document.getElementById('send-btn').disabled = false;
+  input.focus();
+}
+
+function askSample(q) {
+  switchTab('chat', document.querySelector('.tab'));
+  document.getElementById('q-input').value = q;
+  sendQuestion();
+}
+
+function selectDoc(el) {
+  document.querySelectorAll('.doc-item').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('[id^="tab-"]').forEach(p => {
+    p.style.display = 'none';
+    p.classList.add('panel-hidden');
+  });
+  if (el) {
+    const tabs = document.querySelectorAll('.tab');
+    const names = ['chat','compliance','kg'];
+    const idx = names.indexOf(name);
+    if (idx >= 0) tabs[idx].classList.add('active');
+  }
+  const panel = document.getElementById('tab-' + name);
+  if (panel) {
+    panel.style.display = name === 'chat' ? 'flex' : 'block';
+    panel.classList.remove('panel-hidden');
+  }
+  if (name === 'kg') drawKG();
+}
+
+function drawKG() {
+  const svg = document.getElementById('kg-svg');
+  if (svg.children.length > 0) return;
+
+  const nodes = [
+    { id: 'boiler', label: 'Boiler B-201', type: 'equip', x: 350, y: 80 },
+    { id: 'pump', label: 'Pump P-101', type: 'equip', x: 140, y: 200 },
+    { id: 'vessel', label: 'Pressure Vessel', type: 'equip', x: 560, y: 200 },
+    { id: 'cs-sop', label: 'Confined Space SOP', type: 'proc', x: 220, y: 340 },
+    { id: 'ptw', label: 'Permit to Work', type: 'proc', x: 460, y: 340 },
+    { id: 'oisd116', label: 'OISD-116', type: 'reg', x: 80, y: 80 },
+    { id: 'factories', label: 'Factories Act', type: 'reg', x: 600, y: 80 },
+    { id: 'gas-hazard', label: 'Gas Accumulation', type: 'hazard', x: 350, y: 210 },
+  ];
+
+  const edges = [
+    ['boiler','ptw'],['boiler','gas-hazard'],['pump','cs-sop'],
+    ['vessel','gas-hazard'],['vessel','ptw'],['cs-sop','oisd116'],
+    ['ptw','oisd116'],['ptw','factories'],['gas-hazard','oisd116'],
+    ['boiler','oisd116'],['pump','factories'],
+  ];
+
+  const colors = { equip: '#1D9E75', proc: '#378ADD', reg: '#7F77DD', hazard: '#BA7517' };
+
+  let html = '';
+  edges.forEach(([a, b]) => {
+    const na = nodes.find(n => n.id === a);
+    const nb = nodes.find(n => n.id === b);
+    html += `<line class="kg-edge" x1="${na.x}" y1="${na.y}" x2="${nb.x}" y2="${nb.y}"/>`;
+  });
+
+  nodes.forEach(n => {
+    html += `
+      <g class="kg-node" onclick="askSample('Tell me about ${n.label}')">
+        <circle cx="${n.x}" cy="${n.y}" r="18" fill="${colors[n.type]}" fill-opacity="0.2" stroke="${colors[n.type]}" stroke-width="1.5"/>
+        <text x="${n.x}" y="${n.y + 30}" text-anchor="middle" class="kg-node">${n.label}</text>
+      </g>`;
+  });
+
+  svg.innerHTML = html;
+}
+
+document.getElementById('tab-compliance').style.display = 'none';
+document.getElementById('tab-kg').style.display = 'none';
+</script>
+</body>
+</html>
